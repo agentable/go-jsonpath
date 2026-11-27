@@ -1498,7 +1498,7 @@ func BenchmarkExtendPath(b *testing.B) {
 		b.ReportAllocs()
 		b.ResetTimer()
 		for b.Loop() {
-			_ = extendPath(path, namePathStep("book"))
+			_ = path.appendStep(namePathStep("book"))
 		}
 	})
 
@@ -1513,7 +1513,7 @@ func BenchmarkExtendPath(b *testing.B) {
 		b.ReportAllocs()
 		b.ResetTimer()
 		for b.Loop() {
-			_ = extendPath(path, namePathStep("first"))
+			_ = path.appendStep(namePathStep("first"))
 		}
 	})
 }

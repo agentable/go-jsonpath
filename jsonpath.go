@@ -47,10 +47,6 @@ func (p Path) SelectLocated(input any) LocatedNodeList {
 	return LocatedNodeList(res)
 }
 
-func extendPath(path NormalizedPath, elem pathStep) NormalizedPath {
-	return path.appendStep(elem)
-}
-
 func applySegmentLocated(seg *ast.Segment, nodes []LocatedNode, root any) []LocatedNode {
 	if len(nodes) == 0 {
 		return nodes
@@ -67,20 +63,16 @@ func applySegmentLocated(seg *ast.Segment, nodes []LocatedNode, root any) []Loca
 	if len(selectors) == 1 {
 		sel := &selectors[0]
 		for _, n := range nodes {
-			if sel.Kind != ast.Name && sel.Kind != ast.Index {
-				if growth := sel.OutputEstimate(n.Value); growth > 0 {
-					out = slices.Grow(out, growth)
-				}
-			}
 			out = appendSelectorLocated(out, sel, n.Value, n.Path, root)
 		}
-	} else {
-		for _, n := range nodes {
-			if growth := estimateSelectorsOutput(selectors, n.Value); growth > 0 {
-				out = slices.Grow(out, growth)
-			}
-			out = appendSelectorsLocated(out, selectors, n.Value, n.Path, root)
+		return out
+	}
+
+	for _, n := range nodes {
+		if growth := estimateSelectorsOutput(selectors, n.Value); growth > 0 {
+			out = slices.Grow(out, growth)
 		}
+		out = appendSelectorsLocated(out, selectors, n.Value, n.Path, root)
 	}
 	return out
 }
@@ -98,7 +90,7 @@ func appendDescendantLocated(out []LocatedNode, seg *ast.Segment, node any, path
 		ast.ForEachChildReverse(frame.node, func(child ast.ChildNode) bool {
 			stack = append(stack, locatedDescendantFrame{
 				node: child.Value,
-				path: extendPath(frame.path, childPathElement(child)),
+				path: frame.path.appendStep(childPathElement(child)),
 			})
 			return true
 		})
@@ -118,13 +110,13 @@ func appendSelectorLocated(out []LocatedNode, sel *ast.Selector, node any, path 
 	case ast.Name:
 		if m, ok := node.(map[string]any); ok {
 			if v, ok := m[sel.Name]; ok {
-				out = append(out, LocatedNode{Value: v, Path: extendPath(path, namePathStep(sel.Name))})
+				out = append(out, LocatedNode{Value: v, Path: path.appendStep(namePathStep(sel.Name))})
 			}
 		}
 	case ast.Index:
 		if arr, ok := node.([]any); ok {
 			if idx, ok := ast.NormalizeIndex(sel.Index, len(arr)); ok {
-				out = append(out, LocatedNode{Value: arr[idx], Path: extendPath(path, indexPathStep(idx))})
+				out = append(out, LocatedNode{Value: arr[idx], Path: path.appendStep(indexPathStep(idx))})
 			}
 		}
 	case ast.Slice:
@@ -134,14 +126,14 @@ func appendSelectorLocated(out []LocatedNode, sel *ast.Selector, node any, path 
 	case ast.Wildcard:
 		out = slices.Grow(out, ast.ChildCount(node))
 		ast.ForEachChild(node, func(child ast.ChildNode) bool {
-			out = append(out, LocatedNode{Value: child.Value, Path: extendPath(path, childPathElement(child))})
+			out = append(out, LocatedNode{Value: child.Value, Path: path.appendStep(childPathElement(child))})
 			return true
 		})
 	case ast.Filter:
 		out = slices.Grow(out, ast.ChildCount(node))
 		ast.ForEachChild(node, func(child ast.ChildNode) bool {
 			if sel.Filter.Eval(child.Value, root) {
-				out = append(out, LocatedNode{Value: child.Value, Path: extendPath(path, childPathElement(child))})
+				out = append(out, LocatedNode{Value: child.Value, Path: path.appendStep(childPathElement(child))})
 			}
 			return true
 		})
@@ -162,7 +154,7 @@ func appendSliceLocated(out []LocatedNode, arr []any, path NormalizedPath, args 
 
 	out = slices.Grow(out, n)
 	bounds.ForEachSliceIndex(func(index int) bool {
-		out = append(out, LocatedNode{Value: arr[index], Path: extendPath(path, indexPathStep(index))})
+		out = append(out, LocatedNode{Value: arr[index], Path: path.appendStep(indexPathStep(index))})
 		return true
 	})
 	return out

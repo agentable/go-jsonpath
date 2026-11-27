@@ -204,6 +204,9 @@ execution, and measured performance.
 
 - Pre-size slices when cardinality is knowable for wildcard, slice, filter, and
   located path construction.
+- For a single located selector, its append handler owns any extra reservation.
+  A segment with multiple selectors can reserve their combined capacity before
+  applying them in order.
 - Avoid interface dispatch, reflection, hidden allocation, or callback-heavy
   abstraction on selector hot paths unless benchmark evidence justifies it.
 - Run focused `-benchmem` before and after performance-sensitive changes.
