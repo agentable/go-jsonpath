@@ -35,14 +35,14 @@ func nodesRuntimeValue(nodes []any) runtimeValue {
 	return runtimeValue{kind: runtimeNodes, nodes: nodes}
 }
 
-func runtimeValueFromAny(value any) runtimeValue {
+func runtimeFromAny(value any) runtimeValue {
 	if value, ok := value.(runtimeValue); ok {
 		return value
 	}
 	return jsonRuntimeValue(value)
 }
 
-func runtimeValueFromFunctionValue(value FunctionValue) runtimeValue {
+func runtimeFromFunctionValue(value FunctionValue) runtimeValue {
 	switch value := value.(type) {
 	case TypedValue:
 		if value.IsNothing() {
@@ -58,7 +58,7 @@ func runtimeValueFromFunctionValue(value FunctionValue) runtimeValue {
 	}
 }
 
-func typedValueFromRuntimeValue(value runtimeValue) TypedValue {
+func typedValueFromRuntime(value runtimeValue) TypedValue {
 	if value.kind != runtimeJSON {
 		return NoValue()
 	}

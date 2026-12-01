@@ -351,7 +351,7 @@ func TestLiteralValue(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			lv := &LiteralValue{Val: tc.val}
-			assert.Equal(t, runtimeValueFromAny(tc.val), lv.Value(nil, nil))
+			assert.Equal(t, runtimeFromAny(tc.val), lv.Value(nil, nil))
 		})
 	}
 }
@@ -364,7 +364,7 @@ func TestQueryValue(t *testing.T) {
 		q := NewPathQuery(false, Child(NameSelector("a")))
 		qv := &QueryValue{Query: q}
 		current := map[string]any{"a": 42}
-		assert.Equal(t, runtimeValueFromAny(42), qv.Value(current, nil))
+		assert.Equal(t, runtimeFromAny(42), qv.Value(current, nil))
 	})
 
 	t.Run("no_result_returns_nothing", func(t *testing.T) {
@@ -389,7 +389,7 @@ func TestQueryValue(t *testing.T) {
 		q := NewPathQuery(true, Child(NameSelector("x")))
 		qv := &QueryValue{Query: q}
 		root := map[string]any{"x": "root_val"}
-		assert.Equal(t, runtimeValueFromAny("root_val"), qv.Value(nil, root))
+		assert.Equal(t, runtimeFromAny("root_val"), qv.Value(nil, root))
 	})
 }
 
@@ -399,14 +399,14 @@ func TestFuncValue(t *testing.T) {
 	fn := &valueMockFunc{name: "testval", result: 99}
 	fe := mustFuncExpr(t, fn)
 	fv := &FuncValue{Func: fe}
-	assert.Equal(t, runtimeValueFromAny(99), fv.Value(nil, nil))
+	assert.Equal(t, runtimeFromAny(99), fv.Value(nil, nil))
 }
 
 func TestSameType(t *testing.T) {
 	t.Parallel()
 
 	nothing := nothingRuntimeValue()
-	value := runtimeValueFromAny
+	value := runtimeFromAny
 
 	for _, tc := range []struct {
 		name string
@@ -446,7 +446,7 @@ func TestEqualTo(t *testing.T) {
 	t.Parallel()
 
 	nothing := nothingRuntimeValue()
-	value := runtimeValueFromAny
+	value := runtimeFromAny
 
 	for _, tc := range []struct {
 		name string
@@ -541,18 +541,18 @@ func TestEqualToDeepCompositeStructures(t *testing.T) {
 		},
 	}
 
-	assert.True(t, equalTo(runtimeValueFromAny(a), runtimeValueFromAny(b)))
-	assert.False(t, equalTo(runtimeValueFromAny(a), runtimeValueFromAny(c)))
+	assert.True(t, equalTo(runtimeFromAny(a), runtimeFromAny(b)))
+	assert.False(t, equalTo(runtimeFromAny(a), runtimeFromAny(c)))
 	assert.False(t, equalTo(
-		runtimeValueFromAny(map[string]any{"id": int64(9007199254740992)}),
-		runtimeValueFromAny(map[string]any{"id": int64(9007199254740993)}),
+		runtimeFromAny(map[string]any{"id": int64(9007199254740992)}),
+		runtimeFromAny(map[string]any{"id": int64(9007199254740993)}),
 	))
 }
 
 func TestLessThan(t *testing.T) {
 	t.Parallel()
 
-	value := runtimeValueFromAny
+	value := runtimeFromAny
 
 	for _, tc := range []struct {
 		name string
@@ -722,8 +722,8 @@ func TestEqualToNothingVsNilVsJsonNull(t *testing.T) {
 	t.Parallel()
 
 	n := nothingRuntimeValue()
-	nullValue := runtimeValueFromAny(nil)
-	literalNull := runtimeValueFromAny(JSONNull())
+	nullValue := runtimeFromAny(nil)
+	literalNull := runtimeFromAny(JSONNull())
 
 	assert.True(t, equalTo(n, n))
 	assert.False(t, equalTo(n, nullValue))
@@ -733,10 +733,10 @@ func TestEqualToNothingVsNilVsJsonNull(t *testing.T) {
 	assert.True(t, equalTo(nullValue, literalNull))
 	assert.True(t, equalTo(literalNull, literalNull))
 
-	assert.False(t, equalTo(n, runtimeValueFromAny(42)))
-	assert.False(t, equalTo(runtimeValueFromAny(42), n))
-	assert.False(t, equalTo(literalNull, runtimeValueFromAny(42)))
-	assert.False(t, equalTo(runtimeValueFromAny(42), literalNull))
+	assert.False(t, equalTo(n, runtimeFromAny(42)))
+	assert.False(t, equalTo(runtimeFromAny(42), n))
+	assert.False(t, equalTo(literalNull, runtimeFromAny(42)))
+	assert.False(t, equalTo(runtimeFromAny(42), literalNull))
 }
 
 func TestExistExprWithArrayIndex(t *testing.T) {

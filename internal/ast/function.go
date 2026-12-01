@@ -86,7 +86,7 @@ func (TypedNodes) functionValue() {}
 func (TypedNodes) ResultType() FuncType { return Nodes }
 
 func typedValueFromAny(v any) TypedValue {
-	return typedValueFromRuntimeValue(runtimeValueFromAny(v))
+	return typedValueFromRuntime(runtimeFromAny(v))
 }
 
 // Function defines a function that can be called in filter expressions.
@@ -247,7 +247,7 @@ func (fe *FuncExpr) Call(current, root any) FunctionValue {
 // Eval implements BasicExpr for logical functions.
 // Returns false if the function is not a logical function.
 func (fe *FuncExpr) Eval(current, root any) bool {
-	result := runtimeValueFromFunctionValue(fe.Call(current, root))
+	result := runtimeFromFunctionValue(fe.Call(current, root))
 	switch fe.resultType {
 	case Logical:
 		return result.kind == runtimeLogical && result.logical

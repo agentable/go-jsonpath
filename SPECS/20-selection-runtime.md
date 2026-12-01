@@ -43,7 +43,7 @@ execution, and measured performance.
   `internal/ast.Segment.Apply`; `Path.Select` is only the public validity and
   delegation boundary.
 - **Owner**: `internal/ast.Selector.Apply` for value selection.
-- **Located specialization**: `jsonpath.go` may keep specialized located loops
+- **Located specialization**: `path.go` may keep specialized located loops
   only to construct `NormalizedPath` values.
 
 ### Runtime Value

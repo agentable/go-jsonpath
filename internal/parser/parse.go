@@ -159,7 +159,7 @@ func (p *Parser) parseSegments() ([]ast.Segment, error) {
 // parseDescendantSegment parses a descendant segment after "..".
 func (p *Parser) parseDescendantSegment() (ast.Segment, error) {
 	p.markNonSingular(p.previous().Start)
-	if err := p.rejectWhitespaceAfterPrevious("whitespace not allowed after .."); err != nil {
+	if err := p.rejectLeadingWhitespace("whitespace not allowed after .."); err != nil {
 		return ast.Segment{}, err
 	}
 
@@ -182,7 +182,7 @@ func (p *Parser) parseDescendantSegment() (ast.Segment, error) {
 
 // parseDotChild parses a dot-child selector (. followed by * or identifier).
 func (p *Parser) parseDotChild() (ast.Selector, error) {
-	if err := p.rejectWhitespaceAfterPrevious("whitespace not allowed after ."); err != nil {
+	if err := p.rejectLeadingWhitespace("whitespace not allowed after ."); err != nil {
 		return ast.Selector{}, err
 	}
 
@@ -402,7 +402,7 @@ func (p *Parser) parseBasicExpr() (ast.BasicExpr, error) {
 
 // parseTestOrComparison parses a test expression or comparison starting with @ or $
 func (p *Parser) parseTestOrComparison() (ast.BasicExpr, error) {
-	query, firstNonSingular, err := p.parseFilterQueryWithSingularOffset()
+	query, firstNonSingular, err := p.parseFilterQueryWithOffset()
 	if err != nil {
 		return nil, err
 	}
@@ -512,7 +512,7 @@ func (p *Parser) parseFunctionExpr() (*ast.FuncExpr, error) {
 // parseFunctionArg parses a function argument using its declared parameter type.
 func (p *Parser) parseFunctionArg(fn ast.Function, index int) (any, error) {
 	target := fn.ParameterType(index)
-	if p.startsExplicitLogicalFunctionArgument() {
+	if p.startsExplicitLogicalExpr() {
 		return p.parseLogicalOr()
 	}
 	if p.check(lexer.At) || p.check(lexer.Dollar) {
@@ -524,7 +524,7 @@ func (p *Parser) parseFunctionArg(fn ast.Function, index int) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		if p.continuesLogicalExpression() {
+		if p.continuesLogicalExpr() {
 			p.pos = start
 			return p.parseLogicalOr()
 		}
@@ -540,7 +540,7 @@ func (p *Parser) parseFunctionArg(fn ast.Function, index int) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		if p.continuesLogicalExpression() {
+		if p.continuesLogicalExpr() {
 			p.pos = start
 			return p.parseLogicalOr()
 		}
@@ -550,7 +550,7 @@ func (p *Parser) parseFunctionArg(fn ast.Function, index int) (any, error) {
 	return p.parseLiteralValue()
 }
 
-func (p *Parser) startsExplicitLogicalFunctionArgument() bool {
+func (p *Parser) startsExplicitLogicalExpr() bool {
 	switch p.peek().Kind {
 	case lexer.Not, lexer.LeftParen:
 		return true
@@ -564,7 +564,7 @@ func (p *Parser) startsExplicitLogicalFunctionArgument() bool {
 	}
 }
 
-func (p *Parser) continuesLogicalExpression() bool {
+func (p *Parser) continuesLogicalExpr() bool {
 	return p.checkCompOp() || p.check(lexer.And) || p.check(lexer.Or)
 }
 
@@ -586,7 +586,8 @@ func (p *Parser) parseQueryAfterRoot(isRoot bool) (*ast.PathQuery, error) {
 	return ast.NewPathQuery(isRoot, segments...), nil
 }
 
-func (p *Parser) parseFilterQueryWithSingularOffset() (*ast.PathQuery, int, error) {
+// parseFilterQueryWithOffset reports the first non-singular segment offset, or -1.
+func (p *Parser) parseFilterQueryWithOffset() (*ast.PathQuery, int, error) {
 	wasTracking := p.trackSingular
 	previousOffset := p.firstNonSingularOffset
 	p.trackSingular = true
@@ -615,7 +616,7 @@ func (p *Parser) parseCompValue() (ast.CompValue, error) {
 	}
 
 	if p.check(lexer.At) || p.check(lexer.Dollar) {
-		query, firstNonSingular, err := p.parseFilterQueryWithSingularOffset()
+		query, firstNonSingular, err := p.parseFilterQueryWithOffset()
 		if err != nil {
 			return nil, err
 		}
@@ -798,7 +799,7 @@ func (p *Parser) previous() lexer.Token {
 	return lexer.Token{Kind: lexer.Invalid}
 }
 
-func (p *Parser) rejectWhitespaceAfterPrevious(msg string) error {
+func (p *Parser) rejectLeadingWhitespace(msg string) error {
 	prev := p.previous()
 	if p.isAtEnd() || prev.End >= p.peek().Start {
 		return nil

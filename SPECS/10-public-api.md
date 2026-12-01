@@ -29,7 +29,7 @@ and path step representation are owned by implementation packages and by
   `Parser.MustParse`, or text unmarshaling.
 - **Validity**: The zero `Path` value is invalid. It is not root `$`.
 - **Invariants**: Valid paths select without returning runtime errors.
-- **Owner**: `jsonpath.go`.
+- **Owner**: `path.go`.
 
 ### `NormalizedPath`
 

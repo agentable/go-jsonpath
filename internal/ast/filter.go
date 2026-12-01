@@ -287,7 +287,7 @@ type LiteralValue struct {
 
 // Value returns the literal value.
 func (l *LiteralValue) Value(current, root any) runtimeValue {
-	return runtimeValueFromAny(l.Val)
+	return runtimeFromAny(l.Val)
 }
 
 func (l *LiteralValue) writeTo(buf *strings.Builder) {
@@ -309,7 +309,7 @@ func (q *QueryValue) Value(current, root any) runtimeValue {
 	if len(nodes) != 1 {
 		return nothingRuntimeValue()
 	}
-	return runtimeValueFromAny(nodes[0])
+	return runtimeFromAny(nodes[0])
 }
 
 func (q *QueryValue) writeTo(buf *strings.Builder) {
@@ -334,7 +334,7 @@ type FuncValue struct {
 
 // Value returns the result of the function call.
 func (f *FuncValue) Value(current, root any) runtimeValue {
-	return runtimeValueFromFunctionValue(f.Func.Call(current, root))
+	return runtimeFromFunctionValue(f.Func.Call(current, root))
 }
 
 func (f *FuncValue) writeTo(buf *strings.Builder) {
