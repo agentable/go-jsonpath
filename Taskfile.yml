@@ -1,0 +1,242 @@
+version: '3'
+
+env:
+  GOPROXY: 'https://proxy.golang.org,direct'
+  GOSUMDB: 'sum.golang.org'
+
+vars:
+  PROJECT_ROOT:
+    sh: pwd
+  GOBIN: '{{.PROJECT_ROOT}}/bin'
+  GOLANGCI_LINT_LOCAL_BINARY: '{{.GOBIN}}/golangci-lint{{exeExt}}'
+  REQUIRED_GOLANGCI_LINT_VERSION:
+    sh: cat .golangci.version 2>/dev/null || echo "2.14.0"
+  GOLANGCI_LINT_BINARY:
+    sh: |
+      required="$(cat .golangci.version 2>/dev/null || echo "2.14.0")"
+      matches_required() {
+        [ -x "$1" ] || return 1
+        [ "$("$1" version --short 2>/dev/null || true)" = "$required" ]
+      }
+      old_ifs="$IFS"
+      IFS=:
+      for dir in $PATH; do
+        [ -n "$dir" ] || dir=.
+        candidate="$dir/golangci-lint{{exeExt}}"
+        if matches_required "$candidate"; then
+          echo "$candidate"
+          exit 0
+        fi
+      done
+      IFS="$old_ifs"
+      if matches_required "{{.GOLANGCI_LINT_LOCAL_BINARY}}"; then
+        echo "{{.GOLANGCI_LINT_LOCAL_BINARY}}"
+        exit 0
+      fi
+      echo "{{.GOLANGCI_LINT_LOCAL_BINARY}}"
+  GOLANGCI_LINT_VERSION:
+    sh: |
+      "{{.GOLANGCI_LINT_BINARY}}" version --short 2>/dev/null ||
+      echo "not-installed"
+
+  PGO_BENCH:
+    sh: >-
+      echo
+      'Benchmark(Select_ComplexPath|SelectLocated_ComplexPath|QueryJSON|QueryJSONLocated|Select_RealWorld_BookStore|Select_RealWorld_AllPrices)$'
+
+tasks:
+  default:
+    desc: Run lint and test
+    cmds:
+      - task: lint
+      - task: test
+
+  help:
+    desc: Show this help message
+    cmds:
+      - echo "JSONPath Library for Go"
+      - echo "Available targets:"
+      - task --list
+    silent: true
+
+  clean:
+    desc: Clean build artifacts and caches
+    cmds:
+      - echo "Cleaning build artifacts..."
+      - go clean -cache -testcache || true
+
+  deps:
+    desc: Download Go module dependencies
+    cmds:
+      - echo "Downloading dependencies..."
+      - go mod download
+      - go list -deps -test ./... >/dev/null
+
+  deps:update:
+    desc: Update dependencies for the root module and any nested modules
+    cmds:
+      - |
+        set -e
+        echo "Updating dependencies..."
+        MODULES=". $(find . -mindepth 2 -name go.mod \
+          -not -path '*/vendor/*' -not -path '*/.*' \
+          -exec dirname {} \; | sort)"
+        for dir in $MODULES; do
+          echo "==> $dir"
+          (
+            cd "$dir"
+            replaced=$(awk '
+              /^replace[[:space:]]+[^(]/ { print $2 }
+              /^replace[[:space:]]*\(/ { f=1; next }
+              f && /^\)/ { f=0; next }
+              f && /=>/ { print $1 }
+            ' go.mod)
+            deps=$(awk '
+              /^require[[:space:]]+[^(]/ { print $2 }
+              /^require[[:space:]]*\(/ { f=1; next }
+              f && /^\)/ { f=0; next }
+              f && !/\/\/ indirect/ && NF >= 2 { print $1 }
+            ' go.mod | while read -r dep; do
+              echo "$replaced" | grep -qxF "$dep" || echo "$dep"
+            done | tr '\n' ' ')
+            if [ -n "$deps" ]; then
+              go get -u $deps
+            fi
+            go mod tidy
+          )
+        done
+        if [ -f go.work ]; then
+          echo "==> go work sync"
+          go work sync
+        fi
+
+  submodule:update:
+    desc: Init/reset nested git submodules for this repository
+    cmds:
+      - |
+        set -eu
+        if [ ! -f .gitmodules ]; then
+          echo "No nested submodules."
+          exit 0
+        fi
+        git submodule sync --recursive
+        git submodule update --init --recursive --remote --force
+        git submodule foreach --recursive 'git reset --hard && git clean -fd' || true
+        git submodule sync --recursive
+        git submodule update --init --recursive --remote --force
+  test:
+    desc: Run all tests with race detection
+    cmds:
+      - echo "Running all tests..."
+      - go test -race ./...
+
+  test-unit:
+    desc: Run unit tests only
+    cmds:
+      - echo "Running unit tests..."
+      - go test -race ./...
+
+  test-coverage:
+    desc: Run tests with coverage report
+    cmds:
+      - echo "Running tests with coverage..."
+      - go test -race -coverprofile=coverage.out ./...
+      - go tool cover -html=coverage.out -o coverage.html
+      - echo "Coverage report generated at coverage.html"
+
+  test-verbose:
+    desc: Run tests with verbose output
+    cmds:
+      - echo "Running tests with verbose output..."
+      - go test -race -v ./...
+
+  bench:
+    desc: Run benchmarks
+    cmds:
+      - echo "Running benchmarks..."
+      - go test -run '^$' -bench=. -benchmem ./...
+
+  pgo:generate:
+    desc: Generate default.pgo from representative benchmarks
+    cmds:
+      - echo "Generating default.pgo from representative benchmarks..."
+      - rm -f default.pgo
+      - go test -run '^$' -bench '{{.PGO_BENCH}}' -cpuprofile=default.pgo -count=1 .
+      - test -f default.pgo
+      - echo "Generated default.pgo"
+
+  bench-pgo:
+    desc: Run representative benchmarks with default.pgo enabled
+    cmds:
+      - test -f default.pgo
+      - echo "Running representative benchmarks with PGO..."
+      - go test -pgo=default.pgo -run '^$' -bench '{{.PGO_BENCH}}' -benchmem -count=3 .
+
+  lint:
+    desc: Run all linters
+    deps:
+      - golangci-lint
+      - tidy-lint
+
+  install-golangci-lint:
+    desc: Install golangci-lint with the required version
+    cmds:
+      - mkdir -p "{{.GOBIN}}"
+      - |
+        if [ "{{.GOLANGCI_LINT_VERSION}}" != "{{.REQUIRED_GOLANGCI_LINT_VERSION}}" ]; then
+          echo "Installing golangci-lint v{{.REQUIRED_GOLANGCI_LINT_VERSION}}..."
+          GOWORK=off GOBIN="{{.GOBIN}}" go install \
+            github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v{{.REQUIRED_GOLANGCI_LINT_VERSION}}
+        fi
+    status:
+      - test "{{.GOLANGCI_LINT_VERSION}}" = "{{.REQUIRED_GOLANGCI_LINT_VERSION}}"
+
+  golangci-lint:
+    desc: Run golangci-lint
+    deps:
+      - install-golangci-lint
+    cmds:
+      - '"{{.GOLANGCI_LINT_BINARY}}" version'
+      - echo "Running golangci-lint..."
+      - '"{{.GOLANGCI_LINT_BINARY}}" run --timeout=30m --concurrency=1 --allow-serial-runners --path-prefix=.'
+
+  tidy-lint:
+    desc: Check if go.mod and go.sum are tidy
+    cmds:
+      - echo "Checking go.mod and go.sum are tidy..."
+      - go mod tidy -diff
+
+  yamllint:
+    desc: Run yamllint
+    cmds:
+      - yamllint -s .
+
+  vuln:
+    desc: Run govulncheck
+    cmds:
+      - govulncheck ./...
+
+  fmt:
+    desc: Format Go code
+    deps:
+      - install-golangci-lint
+    cmds:
+      - echo "Formatting Go code..."
+      - '"{{.GOLANGCI_LINT_BINARY}}" fmt ./...'
+
+  vet:
+    desc: Run go vet
+    cmds:
+      - echo "Running go vet..."
+      - go vet ./...
+
+  verify:
+    desc: Run all verification steps (deps, format, vet, lint, test, vuln)
+    cmds:
+      - task: deps
+      - task: fmt
+      - task: vet
+      - task: lint
+      - task: test
+      - task: vuln
+      - echo "All verification steps completed successfully ✅"

@@ -1,0 +1,28 @@
+[submodule ".references/theory-jsonpath"]
+	path = .references/theory-jsonpath
+	url = https://github.com/theory/jsonpath
+	shallow = true
+[submodule ".references/jsonpath-compliance-test-suite"]
+	path = .references/jsonpath-compliance-test-suite
+	url = https://github.com/jsonpath-standard/jsonpath-compliance-test-suite
+	shallow = true
+[submodule ".references/speakeasy-jsonpath"]
+	path = .references/speakeasy-jsonpath
+	url = https://github.com/speakeasy-api/jsonpath
+	shallow = true
+[submodule ".references/theory-jsontree"]
+	path = .references/theory-jsontree
+	url = https://github.com/theory/jsontree
+	shallow = true
+[submodule ".references/oliveagle-jsonpath"]
+	path = .references/oliveagle-jsonpath
+	url = https://github.com/oliveagle/jsonpath
+	shallow = true
+[submodule ".agents/skills"]
+	path = .agents/skills
+	url = https://github.com/agentable/golang-skills.git
+	shallow = true
+[submodule ".reference/json-joy"]
+	path = .reference/json-joy
+	url = https://github.com/streamich/json-joy
+	shallow = true
