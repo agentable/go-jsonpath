@@ -59,7 +59,7 @@ type Parser struct {
 	pos    int
 	funcs  map[string]ast.Function
 
-	trackSingular          bool
+	trackNonSingularOffset bool
 	firstNonSingularOffset int
 }
 
@@ -588,15 +588,15 @@ func (p *Parser) parseQueryAfterRoot(isRoot bool) (*ast.PathQuery, error) {
 
 // parseFilterQueryWithOffset reports the first non-singular segment offset, or -1.
 func (p *Parser) parseFilterQueryWithOffset() (*ast.PathQuery, int, error) {
-	wasTracking := p.trackSingular
+	wasTracking := p.trackNonSingularOffset
 	previousOffset := p.firstNonSingularOffset
-	p.trackSingular = true
+	p.trackNonSingularOffset = true
 	p.firstNonSingularOffset = -1
 
 	query, err := p.parseFilterQuery()
 	firstNonSingular := p.firstNonSingularOffset
 
-	p.trackSingular = wasTracking
+	p.trackNonSingularOffset = wasTracking
 	p.firstNonSingularOffset = previousOffset
 	return query, firstNonSingular, err
 }
@@ -723,7 +723,7 @@ func (p *Parser) parseJSONInteger(tok lexer.Token) (int64, error) {
 }
 
 func (p *Parser) markNonSingular(offset int) {
-	if p.trackSingular && p.firstNonSingularOffset < 0 {
+	if p.trackNonSingularOffset && p.firstNonSingularOffset < 0 {
 		p.firstNonSingularOffset = offset
 	}
 }
