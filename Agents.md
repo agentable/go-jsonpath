@@ -21,7 +21,7 @@ values or located nodes. Run these commands from the repository root.
 
 | Contract | Evidence | Specification |
 | --- | --- | --- |
-| Public selection, errors, normalized paths, and extensions | `path_test.go`, `json_test.go`, `options_test.go` | [Public API](SPECS/10-public-api.md) |
+| Public selection, errors, normalized paths, and extensions | `path_test.go`, `json_test.go`, `parser_test.go` | [Public API](SPECS/10-public-api.md) |
 | Grammar and internal ownership | `internal/parser`, `internal/ast`, `internal/functions` | [Architecture](SPECS/00-architecture.md) |
 | Traversal order, comparisons, and regexp behavior | `internal/ast`, `compliance/cts_test.go` | [Selection runtime](SPECS/20-selection-runtime.md) |
 
