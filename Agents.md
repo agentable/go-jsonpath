@@ -30,7 +30,7 @@ values or located nodes. Run these commands from the repository root.
 - Keep `Path` immutable and retain the invalid zero value. Keep the default parser registry immutable and preserve the non-nil zero parser contract.
 - Preserve exact JSON numbers and the boundary between absence and null. Preserve positioned parse diagnostics and sentinels with wrapped errors.
 - Keep parser validation upstream of execution. The AST owns selector semantics, child order, numeric comparison, and binding of function arguments.
-- Keep normalized steps private and return independent element slices at the public boundary. Preserve the equivalent values and order of plain and located queries.
+- When changing deduplication, exercise repeated paths and distinct paths with the same hash. Keep normalized steps private and return independent element slices at the public boundary. Preserve the equivalent values and order of plain and located queries.
 - Favor direct selector loops. Test public behavior and user-visible failures. Keep documentation policies in prose, and use behavior tests and the existing tools for verification.
 - Preserve unrelated nested checkout changes. Verify submodule updates against their declared upstream before staging gitlinks.
 

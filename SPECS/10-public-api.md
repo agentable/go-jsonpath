@@ -10,7 +10,7 @@ the document.
 | `Parse`, `Valid`, `MustParse` | Use the built-in function registry. On failure `Parse` returns `ErrPathParse`, `Valid` returns false, and `MustParse` panics with the parse error. |
 | `Path.String`, `MarshalText`, `UnmarshalText` | Compiled queries have a canonical spelling that preserves numeric filter literal lexemes. Unmarshal commits the new value only after successful parsing. |
 | `Path.Select`, `Path.SelectLocated` | Select the same ordered values. Located selection adds a normalized path per occurrence. The zero `Path` selects no nodes and has an empty canonical string. |
-| `QueryJSON`, `QueryJSONRead`, `QueryJSONLocated`, `QueryJSONReadLocated` | Decode using standard library JSON v2 and preserve numbers as `jsontext.Value` lexemes. Reject an invalid path before reading input. |
+| `QueryJSON`, `QueryJSONRead`, `QueryJSONLocated`, `QueryJSONReadLocated` | Decode using the standard library decoder and preserve numbers as `jsontext.Value` lexemes. Reject an invalid path before reading input. |
 
 A top-level expression starts with `$`. The current-node identifier `@`
 belongs inside filters. Structured parse errors expose a byte offset,
@@ -33,7 +33,7 @@ serialization or JSON-helper evaluation satisfies `ErrInvalidPath`.
   `Equal` follows element equality.
 - `LocatedNodeList` keeps query order and duplicates. `Sort` orders the list
   in place. `Deduplicate` keeps the earliest node at each path, preserving
-  their relative order. It clears removed backing slots and clips the list.
+  their relative order. Retain the returned slice to observe its shortened length. The operation clears removed backing slots and clips capacity. A fast hash may identify candidates, but path equality decides identity even when hashes collide.
 
 ## Function definitions
 
@@ -52,10 +52,4 @@ return `Value`, `Logical`, or `Nodes`. `NoValue` expresses absence while
 `NewValue(nil)` represents present JSON null. Include caller-provided
 functions only if they have defined results for every accepted input.
 
-## Verification
-
-Use the examples and public tests for compilation, marshaling, and errors.
-Use `json_test.go` for invalid-path-before-read and exact JSON text decoding,
-`normalized_test.go` for path immutability and escaping, and
-`options_test.go` for invalid signatures, zero parser behavior, and
-extension values. From the repository root run `GOWORK=off go test -race .`.
+Reader helpers decode the full JSON value before selection. The caller owns the reader, including close and input-size policy. Selected maps and slices may still reference values supplied to the query. Treat them as shared when running another selection concurrently.

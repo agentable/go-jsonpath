@@ -38,13 +38,5 @@ of one name or index per segment.
 `match` requires a whole-string match. `search` finds a substring.
 The compiler validates raw UTF-8 input against RFC 9485 before mapping to
 Go RE2. Invalid patterns yield false. Follow the RFC 9485 Section 5.4
-mapping for unescaped `^` and `$` anchors. A cached result is keyed by
+mapping for unescaped `^` and `$` anchors. Bound the shared compiled-pattern cache and synchronize concurrent use. A cached result is keyed by
 both raw pattern and matching mode so neither route skips its validation.
-
-## Verification
-
-Test the embedded RFC suite with `GOWORK=off go test -race ./compliance`.
-Its accepted values and paths must match the same permitted ordering.
-Run `GOWORK=off go test -race ./internal/... .` for plain and located
-parity, precision boundaries, missing values, function argument validation,
-and regexp acceptance. Both commands run from the repository root.

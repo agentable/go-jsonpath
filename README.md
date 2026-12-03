@@ -5,8 +5,6 @@ or an `io.Reader`. Use located results when callers need the path to each match.
 
 ## Install
 
-Requires Go 1.27.4 or later.
-
 ```sh
 go get github.com/agentable/go-jsonpath
 ```
@@ -50,8 +48,7 @@ func main() {
 
 Use `match.Path.String()` for the normalized JSONPath, such as
 `$['store']['book'][0]['title']`. Results follow query order and can include
-duplicates. Call `Sort` or `Deduplicate` when the consumer wants to change the
-list in place.
+duplicates. Use `matches = matches.Deduplicate()` to keep the earliest match at each location. Call `matches.Sort()` when you want path order. Both operations reuse the backing slice.
 
 ## Query input you already have
 
