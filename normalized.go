@@ -153,7 +153,7 @@ func NewNormalizedPath(elements ...PathElement) (NormalizedPath, error) {
 	}
 	steps := make([]pathStep, len(elements))
 	for i := range elements {
-		step, err := pathStepFromElement(elements[i])
+		step, err := stepFromElement(elements[i])
 		if err != nil {
 			return NormalizedPath{}, err
 		}
@@ -197,14 +197,14 @@ func (p NormalizedPath) Elements() []PathElement {
 
 // Append returns a path with a validated element appended.
 func (p NormalizedPath) Append(elem PathElement) (NormalizedPath, error) {
-	step, err := pathStepFromElement(elem)
+	step, err := stepFromElement(elem)
 	if err != nil {
 		return NormalizedPath{}, err
 	}
 	return p.appendStep(step), nil
 }
 
-func pathStepFromElement(elem PathElement) (pathStep, error) {
+func stepFromElement(elem PathElement) (pathStep, error) {
 	var step pathStep
 	switch elem := elem.(type) {
 	case nil:
