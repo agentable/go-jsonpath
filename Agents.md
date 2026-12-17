@@ -1,6 +1,6 @@
 # go-jsonpath maintenance guide
 
-Go 1.27.4 library for compiling RFC 9535 queries and selecting decoded JSON
+Go 1.27.5 library for compiling RFC 9535 queries and selecting decoded JSON
 values or located nodes. Run these commands from the repository root.
 
 | Command | Use |
